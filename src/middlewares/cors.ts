@@ -1,33 +1,27 @@
 import cors from 'cors';
 
-const ACCEPTED_ORIGINS = [
+// Solo estos orígenes pueden llamar a la API desde un navegador con cookies.
+// No aceptar comodines como *.vercel.app: con credentials y cookie SameSite=None,
+// cualquier sitio ajeno en Vercel podría leer y modificar datos de un usuario con sesión.
+const ACCEPTED_ORIGINS = new Set([
   'https://sweetmoments.mx',
   'https://www.sweetmoments.mx',
   'https://services.sweetmoments.mx',
   'https://www.services.sweetmoments.mx',
   'http://localhost:5173',
-];
-
-// acepta *.vercel.app
-const VERCEL_REGEX = /^https:\/\/.*\.vercel\.app$/;
+]);
 
 export const corsMiddleware = () =>
   cors({
     origin: (origin, callback) => {
-      console.log("CORS : ", origin)
-      // requests internas (postman, server-to-server, etc)
-      if (!origin) return callback(null, true);
+      // Sin Origin: app móvil, MCP, Postman, server-to-server
+      if (!origin || ACCEPTED_ORIGINS.has(origin)) return callback(null, true);
 
-      if (
-        ACCEPTED_ORIGINS.includes(origin) ||
-        VERCEL_REGEX.test(origin)
-      ) {
-        return callback(null, true);
-      }
-
-      return callback(new Error('Not allowed by CORS'));
+      console.warn('CORS rechazado:', origin);
+      // false = sin cabeceras CORS; el navegador bloquea la respuesta (sin 500)
+      return callback(null, false);
     },
     credentials: true,
-    methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS','PATCH'],
+    methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS', 'PATCH'],
     allowedHeaders: ['Content-Type', 'Authorization'],
   });
