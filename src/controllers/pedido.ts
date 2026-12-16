@@ -72,7 +72,8 @@ export class PedidoController {
             ...result.data,
             actualizadoPor: req?.session?.email || 'SYSTEM',
             fechaActualizacion: Timestamp.fromDate(new Date()),
-            clienteLower: result?.data?.cliente?.toLocaleLowerCase()
+            // Solo si viene cliente: Firestore rechaza campos con valor undefined en updateDoc
+            ...(result.data.cliente ? { clienteLower: result.data.cliente.toLocaleLowerCase() } : {})
          } as PedidoDB;
         const updatePedido = await this.pedidoModel.update(id as string, { ...pedido });
         if (!updatePedido) {

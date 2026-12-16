@@ -1,5 +1,6 @@
 import { ProductoDB } from "../schemas/product.js";
 import { Category } from "../schemas/category.js";
+import { PedidoDB } from "../schemas/pedido.js";
 
 export const seedCategories:Category[] = [
   {id:'pizza',descripcion:'pizza'},
@@ -102,4 +103,4 @@ export const seedProducts:Partial<ProductoDB>[] = [
   },
 ]
 
-export const seedPedido = []
+export const seedPedido: Partial<PedidoDB>[] = []

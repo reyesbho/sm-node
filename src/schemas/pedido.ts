@@ -65,7 +65,7 @@ export const pedidoCreateSchema = z.object({
 
   total: z.number().positive(),
   detalles: z.string().optional(),
-  clienteLower: z.string(),
+  clienteLower: z.string().optional(), // lo calcula el servidor a partir de cliente
 });
 
 /* ---------------------------------------------

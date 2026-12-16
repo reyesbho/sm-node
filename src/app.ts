@@ -60,8 +60,10 @@ export function createApp({authenticationModel, productModel, pedidoModel, userM
   //user
   app.use('/api/user', createUserRouter({userModel}));
 
-  // Public seed
-  app.use('/api/seed', createSeedRouter(pedidoModel, productModel, categoryModel));
+  // Seed: solo fuera de producción y con sesión válida (inserta datos de prueba)
+  if (process.env.NODE_ENV !== 'production') {
+    app.use('/api/seed', authenticationModel.authenticate, createSeedRouter(pedidoModel, productModel, categoryModel));
+  }
 
   // roter for product
   app.use('/api/productos',authenticationModel.authenticate, createProductRouter({productModel}));

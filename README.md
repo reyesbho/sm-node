@@ -138,7 +138,6 @@ sm-node/
 | GET | `/api/pedidos/:id` | Si | Obtener pedido por ID |
 | POST | `/api/pedidos` | Si | Crear nuevo pedido |
 | PATCH | `/api/pedidos/:id` | Si | Actualizar pedido |
-| GET | `/api/public/pedidos` | No | Vista pública de pedidos |
 
 ### Archivos
 
@@ -150,7 +149,7 @@ sm-node/
 
 | Método | Endpoint | Auth | Descripción |
 |--------|----------|------|-------------|
-| POST | `/api/seed` | No | Poblar base de datos con datos iniciales |
+| POST | `/api/seed` | Si | Poblar base de datos con datos de prueba (deshabilitado en producción) |
 
 ## Autenticación
 
@@ -197,8 +196,7 @@ GET /api/pedidos?pageSize=10&cursorFechaCreacion=2024-01-01T00:00:00.000Z
 
 ## Estados de Pedidos
 
-- `BACKLOG` - Pendiente de procesar
-- `INCOMPLETE` - Incompleto
+- `TODO` - Por hacer
 - `DONE` - Completado
 - `CANCELED` - Cancelado
 - `DELETE` - Eliminado
@@ -206,6 +204,7 @@ GET /api/pedidos?pageSize=10&cursorFechaCreacion=2024-01-01T00:00:00.000Z
 ## Estados de Pago
 
 - `PENDIENTE` - Pago pendiente
+- `ABONADO` - Pago parcial (abonos)
 - `PAGADO` - Pago realizado
 
 ## Configuración de CORS

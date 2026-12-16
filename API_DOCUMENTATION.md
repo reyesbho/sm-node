@@ -17,7 +17,7 @@ http://localhost:3000/api
 
 ### Estructura de Base URL
 Todos los endpoints están bajo la ruta `/api`:
-- Rutas públicas: `/api/user`, `/api/public/pedidos`, `/api/seed`
+- Rutas públicas: `/api/user` (`/api/seed` requiere sesión y no existe en producción)
 - Rutas protegidas: `/api/productos`, `/api/pedidos`, `/api/categories`, `/api/files`
 
 ## Autenticación
