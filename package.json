@@ -14,7 +14,8 @@
     "dev": "cross-env NODE_ENV=development nodemon --watch src --ext ts --exec tsx src/server.ts",
     "build": "tsc",
     "start": "cross-env NODE_ENV=production node dist/server.js",
-    "test": "jest --detectOpenHandles --forceExit"
+    "test": "jest --detectOpenHandles --forceExit",
+    "lint": "eslint ."
   },
   "dependencies": {
     "@asteasolutions/zod-to-openapi": "^7.3.4",
@@ -35,6 +36,7 @@
     "@babel/core": "7.28.0",
     "@babel/preset-env": "7.28.0",
     "@babel/preset-typescript": "7.27.1",
+    "@eslint/js": "^10.0.1",
     "@jest/globals": "30.0.5",
     "@types/cookie-parser": "^1.4.10",
     "@types/cors": "^2.8.19",
@@ -46,16 +48,15 @@
     "@types/supertest": "6.0.3",
     "babel-jest": "30.0.5",
     "cross-env": "10.0.0",
+    "eslint": "^10.17.0",
+    "globals": "^17.15.0",
     "jest": "30.0.5",
     "nodemon": "^3.1.11",
-    "standard": "17.1.2",
     "supertest": "7.1.4",
     "ts-jest": "29.4.0",
     "tsx": "^4.21.0",
-    "typescript": "^5.9.3"
-  },
-  "eslintConfig": {
-    "extends": "standard"
+    "typescript": "^5.9.3",
+    "typescript-eslint": "^8.76.0"
   },
   "engines": {
     "node": "26.x"

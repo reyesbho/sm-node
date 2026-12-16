@@ -1,4 +1,4 @@
-import { object, string, z } from "zod";
+import { object, string } from "zod";
 
 export const userSchema = object({
     fullName: string().max(50),

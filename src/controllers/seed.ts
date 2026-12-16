@@ -1,4 +1,4 @@
-import { Request, Response, response } from "express";
+import { Request, Response } from "express";
 import { seedCategories, seedPedido, seedProducts } from "../data/seed.js";
 import { PedidoModel } from "../models/firebase/Pedido.js";
 import { ProductModel } from "../models/firebase/Product.js";
