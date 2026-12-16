@@ -1,6 +1,5 @@
 import { Timestamp } from "firebase/firestore";
 import { EstatusPedido, PedidoCreateInput, PedidoDB, PedidoUpdateInput, validatePedidoCreate, validatePedidoUpdate } from "../schemas/pedido.js";
-import { v4 as uuidv4 } from 'uuid';
 import { PedidoModel } from "../models/firebase/Pedido.js";
 import { Request, Response } from "express";
 

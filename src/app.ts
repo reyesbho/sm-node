@@ -15,7 +15,6 @@ import { createCategoryRouter } from './routes/category.js';
 import { CategoryModel } from './models/firebase/Category.js';
 import { FileImagesModel } from './models/aws/FileImages.js';
 import { S3Client } from '@aws-sdk/client-s3';
-import { auth } from 'firebase-admin';
 import { createFileImageRouter } from './routes/fileImage.js';
 
 // Load products from a JSON file

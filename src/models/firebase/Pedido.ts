@@ -163,7 +163,7 @@ export class PedidoModel {
         // 🔒 FECHA FIN
         if (typeof fechaFin === 'string') {
             const [day, month, year] = fechaFin.split('-');
-            const date = new Date(+year, +month - 1, +day);
+            dateEnd = new Date(+year, +month - 1, +day);
             dateEnd.setHours(23, 59, 59, 999);
         } else {
             const now = new Date();
@@ -247,7 +247,7 @@ export class PedidoModel {
         try {
             await deleteDoc(doc(this.firestoreDb, this.catalog, id));
             return true;
-        } catch (error) {
+        } catch {
             return false;
         }
     }
