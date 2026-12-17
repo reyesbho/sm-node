@@ -1,6 +1,4 @@
 import { createApp } from "./app.js";
-import { initializeApp } from "firebase/app";
-import { getFirestore } from "firebase/firestore";
 import { config } from "dotenv";
 import { UserModel } from './models/firebase/User.js'
 import { ProductModel } from "./models/firebase/Product.js";
@@ -8,6 +6,7 @@ import { PedidoModel } from "./models/firebase/Pedido.js";
 import { AuthenticationMidlleware } from "./middlewares/authentication.js";
 import { cert, initializeApp as initializeAppAdmin } from "firebase-admin/app";
 import { getAuth } from "firebase-admin/auth";
+import { getFirestore } from "firebase-admin/firestore";
 import { CategoryModel } from "./models/firebase/Category.js";
 import { S3Client } from '@aws-sdk/client-s3';
 import { FileImagesModel } from "./models/aws/FileImages.js";
@@ -25,16 +24,6 @@ export const s3 = new S3Client({
   },
 });
 
-const firebaseConfig = {
-  apiKey: process.env.APIKEY,
-  authDomain: process.env.AUTHDOMAIN,
-  databaseURL: process.env.DATABASEURL,
-  projectId: process.env.PROJECTID,
-  storageBucket: process.env.STORAGEBUCKET,
-  messagingSenderId: process.env.MESSAGINGSENDERID,
-  appId: process.env.APPID
-};
-
 const firebaseAdmin = initializeAppAdmin({
   credential: cert({
     projectId: process.env.PROJECTID,
@@ -43,9 +32,8 @@ const firebaseAdmin = initializeAppAdmin({
   }),
 });
 
-// Log the configuration for debugging
-const firebase = initializeApp(firebaseConfig);
-const firestoreDb = getFirestore(firebase);
+// Firestore con la cuenta de servicio: no depende de la API key ni de las reglas de seguridad
+const firestoreDb = getFirestore(firebaseAdmin);
 export const authAdmin = getAuth(firebaseAdmin);
 
 const productModel = new ProductModel({ firestoreDb });

@@ -1,4 +1,4 @@
-import { addDoc, collection, CollectionReference, deleteDoc, doc, Firestore, getDoc, getDocs, query, QueryConstraint, updateDoc, where } from "firebase/firestore";
+import { CollectionReference, Firestore, Query } from "firebase-admin/firestore";
 import { ProductoDB } from "../../schemas/product.js";
 
 
@@ -8,24 +8,23 @@ export class ProductModel {
     private catalog = 'productos';
     constructor({ firestoreDb }: { firestoreDb: Firestore }) {
         this.firestoreDb = firestoreDb;
-        this.refCollection = collection(this.firestoreDb, this.catalog);
+        this.refCollection = this.firestoreDb.collection(this.catalog);
     }
 
     async getAll({ tag, estatus, category }: { tag: string | undefined, estatus: string | undefined, category: string | undefined }): Promise<ProductoDB[]> {
 
         const products: ProductoDB[] = [];
-        const filters: QueryConstraint[] = []
+        let q: Query = this.refCollection;
         if (tag) {
-            filters.push(where('tag', '==', tag));
+            q = q.where('tag', '==', tag);
         }
         if (estatus !== undefined && estatus !== null) {
-            filters.push(where('estatus', '==', (estatus ? true : false)));
+            q = q.where('estatus', '==', (estatus ? true : false));
         }
         if (category !== undefined && category !== null) {
-            filters.push(where('category', '==', category));
+            q = q.where('category', '==', category);
         }
-        const q = query(this.refCollection, ...filters);
-        const querySnapshot = await getDocs(q);
+        const querySnapshot = await q.get();
         querySnapshot.forEach(doc => {
             const data = doc.data() as Omit<ProductoDB, 'id'>;
             products.push({ id: doc.id, ...data });
@@ -34,9 +33,8 @@ export class ProductModel {
     }
 
     async getById({ id }: { id: string }): Promise<ProductoDB | null> {
-        const ref = doc(this.firestoreDb, this.catalog, id);
-        const docSnap = await getDoc(ref);
-        if (!docSnap.exists()) {
+        const docSnap = await this.refCollection.doc(id).get();
+        if (!docSnap.exists) {
             return null;
         }
         const data = docSnap.data() as Omit<ProductoDB, 'id'>;
@@ -44,13 +42,13 @@ export class ProductModel {
     }
 
     async create(inputProduct: Partial<ProductoDB>): Promise<ProductoDB | null> {
-        const doc = await addDoc(this.refCollection, inputProduct);
+        const doc = await this.refCollection.add(inputProduct);
         return { id: doc.id, ...inputProduct } as ProductoDB;
     }
 
     async delete({ id }: { id: string }): Promise<boolean> {
         try {
-            await deleteDoc(doc(this.firestoreDb, this.catalog, id));
+            await this.refCollection.doc(id).delete();
             return true;
         } catch {
             return false;
@@ -58,8 +56,7 @@ export class ProductModel {
     }
 
     async update(id: string,producto: Partial<ProductoDB>): Promise<ProductoDB | null> {
-        const ref = doc(this.firestoreDb, this.catalog, id);
-        await updateDoc(ref, { ...producto });
+        await this.refCollection.doc(id).update({ ...producto });
         const updatedProduct = await this.getById({id});
         return updatedProduct;
     }

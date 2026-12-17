@@ -1,4 +1,5 @@
 import express from 'express';
+import { Timestamp } from 'firebase-admin/firestore';
 import cookieParser from 'cookie-parser';
 import { apiReference } from '@scalar/express-api-reference';
 import { generateOpenApiDocument } from './docs/openapi.js';
@@ -31,6 +32,10 @@ interface CreateApp {
 export function createApp({authenticationModel, productModel, pedidoModel, userModel, categoryModel, s3, fileImagesModel}:CreateApp) {
   const app = express();
   app.disable('x-powered-by'); // Disable 'X-Powered-By' header for security
+  // El Timestamp del SDK de administrador se serializaría como {_seconds, _nanoseconds};
+  // los clientes esperan {seconds, nanoseconds}, como lo hacía el SDK de cliente
+  app.set('json replacer', (_key: string, value: unknown) =>
+    value instanceof Timestamp ? { seconds: value.seconds, nanoseconds: value.nanoseconds } : value);
   const port = process.env.PORT ?? 3000;
 
   app.use(corsMiddleware()); // Use custom CORS middleware
