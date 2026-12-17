@@ -1,17 +1,31 @@
 import cors from 'cors';
 
-// Solo estos orígenes pueden llamar a la API desde un navegador con cookies.
-// No aceptar comodines como *.vercel.app: con credentials y cookie SameSite=None,
+// Orígenes permitidos por entorno. Cada backend solo acepta a su propio web:
+//   production (services.sweetmoments.mx)     ← sweetmoments.mx / www.sweetmoments.mx
+//   preview    (services-dev.sweetmoments.mx) ← dev.sweetmoments.mx
+// No usar comodines como *.vercel.app: con credentials y cookie SameSite=None,
 // cualquier sitio ajeno en Vercel podría leer y modificar datos de un usuario con sesión.
-const ACCEPTED_ORIGINS = new Set([
-  'https://sweetmoments.mx',
-  'https://www.sweetmoments.mx',
-  'https://services.sweetmoments.mx',
-  'https://www.services.sweetmoments.mx',
-  'https://dev.sweetmoments.mx', // preview del web (rama dev)
-  'https://sweet-moments-alternative.vercel.app', // dominio de producción del web en Vercel (exacto)
-  'http://localhost:5173',
-]);
+const ORIGINS_BY_ENV: Record<string, string[]> = {
+  production: [
+    'https://sweetmoments.mx',
+    'https://www.sweetmoments.mx',
+    'https://sweet-moments-alternative.vercel.app',
+    'https://services.sweetmoments.mx',
+  ],
+  preview: [
+    'https://dev.sweetmoments.mx',
+    'https://services-dev.sweetmoments.mx',
+  ],
+  development: [
+    'http://localhost:5173',
+    'http://localhost:3000',
+  ],
+};
+
+// Vercel define VERCEL_ENV (production | preview). Fuera de Vercel (Docker, local) se usa NODE_ENV.
+const corsEnv = process.env.VERCEL_ENV
+  ?? (process.env.NODE_ENV === 'production' ? 'production' : 'development');
+const ACCEPTED_ORIGINS = new Set(ORIGINS_BY_ENV[corsEnv] ?? ORIGINS_BY_ENV.production);
 
 export const corsMiddleware = () =>
   cors({
@@ -19,7 +33,7 @@ export const corsMiddleware = () =>
       // Sin Origin: app móvil, MCP, Postman, server-to-server
       if (!origin || ACCEPTED_ORIGINS.has(origin)) return callback(null, true);
 
-      console.warn('CORS rechazado:', origin);
+      console.warn(`CORS rechazado (${corsEnv}):`, origin);
       // false = sin cabeceras CORS; el navegador bloquea la respuesta (sin 500)
       return callback(null, false);
     },
