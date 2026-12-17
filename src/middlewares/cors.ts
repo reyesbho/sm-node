@@ -8,6 +8,8 @@ const ACCEPTED_ORIGINS = new Set([
   'https://www.sweetmoments.mx',
   'https://services.sweetmoments.mx',
   'https://www.services.sweetmoments.mx',
+  'https://dev.sweetmoments.mx', // preview del web (rama dev)
+  'https://sweet-moments-alternative.vercel.app', // dominio de producción del web en Vercel (exacto)
   'http://localhost:5173',
 ]);
 
