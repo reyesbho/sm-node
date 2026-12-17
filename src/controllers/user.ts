@@ -12,15 +12,16 @@ export class UserController {
     }
 
     create = async (req: Request, res: Response) => {
-        const { error, data } = validateUser(req.body);
+        // TODO: registro sin implementar; UserModel.create() está vacío y no recibe los datos validados
+        const { error } = validateUser(req.body);
         if (error) {
             return res.status(400).json({ message: JSON.parse(error.message) });
         }
         try {
             const newUser = await this.userModel.create();
             return res.json(newUser);
-        } catch (error: any) {
-            res.status(400).json({ message: error.message });
+        } catch (error) {
+            res.status(400).json({ message: error instanceof Error ? error.message : String(error) });
         }
     }
 

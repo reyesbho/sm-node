@@ -1,4 +1,4 @@
-import { addDoc, collection, CollectionReference, deleteDoc, doc, Firestore, getDoc, getDocs, query, setDoc } from "firebase/firestore";
+import { collection, CollectionReference, deleteDoc, doc, Firestore, getDoc, getDocs, query, setDoc } from "firebase/firestore";
 import { Category } from "../../schemas/category.js";
 
 export class CategoryModel {
@@ -41,7 +41,7 @@ export class CategoryModel {
         try {
             await deleteDoc(doc(this.firestoreDb, this.catalog, id));
             return true;
-        } catch (error) {
+        } catch {
             return false;
         }   
     }

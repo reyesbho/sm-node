@@ -52,7 +52,7 @@ export class ProductModel {
         try {
             await deleteDoc(doc(this.firestoreDb, this.catalog, id));
             return true;
-        } catch (error) {
+        } catch {
             return false;
         }
     }
