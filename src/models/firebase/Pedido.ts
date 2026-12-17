@@ -1,4 +1,4 @@
-import { addDoc, collection, CollectionReference, deleteDoc, doc, Firestore, getCountFromServer, getDoc, getDocs, limit, orderBy, query, QueryConstraint, startAfter, Timestamp, updateDoc, where } from "firebase/firestore";
+import { CollectionReference, Firestore, Query, Timestamp } from "firebase-admin/firestore";
 import { EstatusPedido, PedidoDB } from "../../schemas/pedido.js";
 import { Resume } from "../../types/resume.js";
 
@@ -27,7 +27,7 @@ export class PedidoModel {
     private catalog = 'pedidos';
     constructor({ firestoreDb }: { firestoreDb: Firestore }) {
         this.firestoreDb = firestoreDb;
-        this.refCollection = collection(firestoreDb, this.catalog);
+        this.refCollection = firestoreDb.collection(this.catalog);
     }
 
     /**busqueda de pedidos por
@@ -46,14 +46,15 @@ export class PedidoModel {
         pageSize = 10
     }: PedidosSearch): Promise<PedidosResponse> {
 
-        const filters: QueryConstraint[] = [];
+        // Los filtros se encadenan sobre la colección (SDK de administrador)
+        let filtered: Query = this.refCollection;
         const realLimit = pageSize + 1;
 
         // 🔒 ESTATUS
         if (typeof estatus === "string") {
-            filters.push(where("estatus", "==", estatus));
+            filtered = filtered.where("estatus", "==", estatus);
         } else {
-            filters.push(where("estatus", "!=", "DELETE"));
+            filtered = filtered.where("estatus", "!=", "DELETE");
         }
 
         // 🔒 FECHA INICIO
@@ -61,7 +62,7 @@ export class PedidoModel {
             const [day, month, year] = fechaInicio.split("-");
             const date = new Date(+year, +month - 1, +day);
             date.setHours(0, 0, 0, 0);
-            filters.push(where("fechaEntrega", ">=", date));
+            filtered = filtered.where("fechaEntrega", ">=", date);
         }
 
         // 🔒 FECHA FIN
@@ -69,52 +70,43 @@ export class PedidoModel {
             const [day, month, year] = fechaFin.split("-");
             const date = new Date(+year, +month - 1, +day);
             date.setHours(23, 59, 59, 999);
-            filters.push(where("fechaEntrega", "<=", date));
+            filtered = filtered.where("fechaEntrega", "<=", date);
         }
 
         // 🔒 CLIENTE (búsqueda parcial)
         if (typeof cliente === "string" && cliente.trim() !== "") {
             const search = cliente.trim().toLowerCase();
-            filters.push(where("clienteLower", ">=", search));
-            filters.push(where("clienteLower", "<=", search + "\uf8ff"));
+            filtered = filtered.where("clienteLower", ">=", search);
+            filtered = filtered.where("clienteLower", "<=", search + "\uf8ff");
         }
 
         // 🔒 CURSOR
         let cursorSnap = null;
 
         if (cursorFechaCreacion) {
-            const cursorQuery = query(
-                this.refCollection,
-                orderBy("estatus"),
-                orderBy("fechaCreacion"),
-                where(
+            const cursorQuery = this.refCollection
+                .orderBy("estatus")
+                .orderBy("fechaCreacion")
+                .where(
                     "fechaCreacion",
                     "==",
                     Timestamp.fromDate(new Date(cursorFechaCreacion))
-                ),
-                limit(1)
-            );
+                )
+                .limit(1);
 
-            const snap = await getDocs(cursorQuery);
+            const snap = await cursorQuery.get();
             cursorSnap = snap.docs[0] ?? null;
         }
 
         // 🔒 QUERY PRINCIPAL
-        const q = query(
-            this.refCollection,
-            ...filters,
-            orderBy("estatus"),
-            orderBy("fechaCreacion"),
-            ...(cursorSnap ? [startAfter(cursorSnap)] : []),
-            limit(realLimit)
-        );
+        let q = filtered.orderBy("estatus").orderBy("fechaCreacion");
+        if (cursorSnap) q = q.startAfter(cursorSnap);
+        q = q.limit(realLimit);
 
         // 🚀 EJECUTAR QUERIES EN PARALELO
         const [querySnapshot, countSnapshot] = await Promise.all([
-            getDocs(q),
-            getCountFromServer(
-                query(this.refCollection, ...filters)
-            )
+            q.get(),
+            filtered.count().get()
         ]);
 
         // 🔒 RESULTADOS
@@ -171,16 +163,10 @@ export class PedidoModel {
             dateEnd.setMonth(now.getMonth() + 1)
             dateEnd.setDate(0);
         }
-        const filters: QueryConstraint[] = [];
-        filters.push(where('fechaEntrega', '>=', dateInit));
-        filters.push(where('fechaEntrega', '<=', dateEnd));
-
-        const q = query(
-            this.refCollection,
-            ...filters
-        );
-
-        const querySnapshot = await getDocs(q);
+        const querySnapshot = await this.refCollection
+            .where('fechaEntrega', '>=', dateInit)
+            .where('fechaEntrega', '<=', dateEnd)
+            .get();
         const pedidos = querySnapshot.docs.map(doc => ({
             id: doc.id,
             ...(doc.data() as Omit<PedidoDB, 'id'>)
@@ -220,9 +206,8 @@ export class PedidoModel {
     }
 
     async getById({ id }: { id: string }): Promise<PedidoDB | null> {
-        const ref = doc(this.firestoreDb, this.catalog, id);
-        const docSnap = await getDoc(ref);
-        if (!docSnap.exists()) {
+        const docSnap = await this.refCollection.doc(id).get();
+        if (!docSnap.exists) {
             return null;
         }
         const data = docSnap.data() as Omit<PedidoDB, 'id'>;
@@ -232,20 +217,19 @@ export class PedidoModel {
 
     async create(inputPedido: Partial<PedidoDB>) {
         const pedido = { ...inputPedido };
-        const doc = await addDoc(this.refCollection, pedido);
+        const doc = await this.refCollection.add(pedido);
         return { id: doc.id, ...pedido }
     }
 
     async update(id: string, inputPedido: Partial<PedidoDB>) {
-        const ref = doc(this.firestoreDb, this.catalog, id);
-        await updateDoc(ref, { ...inputPedido });
+        await this.refCollection.doc(id).update({ ...inputPedido });
         const updatedPedido = await this.getById({ id });
         return updatedPedido;
     }
 
     async delete({ id }: { id: string }) {
         try {
-            await deleteDoc(doc(this.firestoreDb, this.catalog, id));
+            await this.refCollection.doc(id).delete();
             return true;
         } catch {
             return false;
