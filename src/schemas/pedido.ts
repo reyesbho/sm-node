@@ -46,8 +46,8 @@ export const productoPedidoSchema = z.object({
 });
 
 /* ---------------------------------------------
-   Etapa de producción (solo aplica mientras el pedido está en TODO).
-   Es un campo aparte de estatus para no romper filtros ni el resumen.
+   Etapa de cocina (comanda). Es un flujo independiente del estatus del
+   pedido: cambiar una no modifica la otra, y así no se rompen filtros ni el resumen.
 ---------------------------------------------- */
 export const ETAPAS_PEDIDO = ['SIN_EMPEZAR', 'HORNEANDO', 'PREPARACION', 'LISTO'] as const;
 export const etapaPedidoSchema = z.enum(ETAPAS_PEDIDO);
