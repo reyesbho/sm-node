@@ -46,6 +46,15 @@ export const productoPedidoSchema = z.object({
 });
 
 /* ---------------------------------------------
+   Etapa de cocina (comanda). Es un flujo independiente del estatus del
+   pedido: cambiar una no modifica la otra, y así no se rompen filtros ni el resumen.
+   Solo se cambia con PUT /pedidos/:id/etapa; POST y PATCH la ignoran para que
+   editar un pedido no regrese la etapa que cocina ya avanzó.
+---------------------------------------------- */
+export const ETAPAS_PEDIDO = ['SIN_EMPEZAR', 'HORNEANDO', 'PREPARACION', 'LISTO'] as const;
+export const etapaPedidoSchema = z.enum(ETAPAS_PEDIDO);
+
+/* ---------------------------------------------
    Pedido CREATE (POST)
 ---------------------------------------------- */
 export const pedidoCreateSchema = z.object({
@@ -85,7 +94,18 @@ export const pedidoDbSchema = pedidoCreateSchema.extend({
   fechaActualizacion: firestoreTimestampSchema,
 
   registradoPor: z.string(),
-  actualizadoPor: z.string()
+  actualizadoPor: z.string(),
+
+  etapa: etapaPedidoSchema.optional(),
+  etapaActualizadaPor: z.string().optional(),
+  etapaActualizadaEn: firestoreTimestampSchema.optional(),
+});
+
+/* ---------------------------------------------
+   Pedido ETAPA (PUT /pedidos/:id/etapa)
+---------------------------------------------- */
+export const pedidoEtapaSchema = z.object({
+  etapa: etapaPedidoSchema,
 });
 
 /* ---------------------------------------------
@@ -105,8 +125,12 @@ export const validatePedidoCreate = (data: unknown) =>
 export const validatePedidoUpdate = (data: unknown) =>
   pedidoUpdateSchema.safeParse(data);
 
+export const validatePedidoEtapa = (data: unknown) =>
+  pedidoEtapaSchema.safeParse(data);
+
 
 
 export type EstatusPedido = 'DONE' | 'TODO' | 'CANCELED' | 'DELETE';
 export type EstatusPago = 'PENDIENTE' | 'PAGADO' | 'ABONADO';
 export type TipoPago = 'EFECTIVO' | 'TRANSFERENCIA';
+export type EtapaPedido = z.infer<typeof etapaPedidoSchema>;

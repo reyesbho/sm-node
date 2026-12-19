@@ -11,6 +11,7 @@ export const createPedidoRouter = ({pedidoModel}:{pedidoModel:PedidoModel}) => {
     pedidosRouter.get('/:id', pedidoContoller.getById);
     pedidosRouter.post('/', pedidoContoller.create);
     pedidosRouter.patch('/:id', pedidoContoller.update);
+    pedidosRouter.put('/:id/etapa', pedidoContoller.updateEtapa);
     
     return pedidosRouter;
 }

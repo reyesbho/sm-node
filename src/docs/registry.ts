@@ -102,6 +102,9 @@ const PedidoSchema = registry.register(
     estatus: z.enum(['TODO', 'DONE', 'CANCELED', 'DELETE']).openapi({ example: 'TODO' }),
     estatusPago: z.enum(['PENDIENTE', 'PAGADO', 'ABONADO']).openapi({ example: 'PENDIENTE' }),
     tipoPago: z.enum(['EFECTIVO', 'TRANSFERENCIA']).optional().openapi({ example: 'EFECTIVO' }),
+    etapa: z.enum(['SIN_EMPEZAR', 'HORNEANDO', 'PREPARACION', 'LISTO']).optional().openapi({ example: 'HORNEANDO', description: 'Etapa de cocina (comanda); independiente de estatus' }),
+    etapaActualizadaPor: z.string().optional().openapi({ example: 'cocina@example.com' }),
+    etapaActualizadaEn: TimestampSchema.optional(),
     abonos: z.array(z.object({
       monto: z.number().positive().openapi({ example: 250 }),
       fecha: TimestampSchema,
@@ -412,6 +415,29 @@ registry.registerPath({
       description: 'Pedido encontrado',
       content: { 'application/json': { schema: PedidoSchema } },
     },
+    404: { description: 'Pedido no encontrado' },
+  },
+});
+
+registry.registerPath({
+  method: 'put',
+  path: '/api/pedidos/{id}/etapa',
+  tags: ['Pedidos'],
+  summary: 'Cambiar la etapa de cocina (comanda)',
+  description: 'Idempotente: enviar la misma etapa no cambia nada. No modifica estatus; POST y PATCH ignoran etapa.',
+  security: [{ cookieAuth: [] }],
+  request: {
+    params: z.object({ id: z.string().openapi({ example: 'ped123' }) }),
+    body: {
+      content: { 'application/json': { schema: z.object({ etapa: z.enum(['SIN_EMPEZAR', 'HORNEANDO', 'PREPARACION', 'LISTO']).openapi({ example: 'HORNEANDO' }) }) } },
+    },
+  },
+  responses: {
+    200: {
+      description: 'Pedido con la etapa actual',
+      content: { 'application/json': { schema: PedidoSchema } },
+    },
+    400: { description: 'Etapa inválida' },
     404: { description: 'Pedido no encontrado' },
   },
 });
