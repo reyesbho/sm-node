@@ -102,6 +102,7 @@ const PedidoSchema = registry.register(
     estatus: z.enum(['TODO', 'DONE', 'CANCELED', 'DELETE']).openapi({ example: 'TODO' }),
     estatusPago: z.enum(['PENDIENTE', 'PAGADO', 'ABONADO']).openapi({ example: 'PENDIENTE' }),
     tipoPago: z.enum(['EFECTIVO', 'TRANSFERENCIA']).optional().openapi({ example: 'EFECTIVO' }),
+    etapa: z.enum(['SIN_EMPEZAR', 'HORNEANDO', 'PREPARACION', 'LISTO']).optional().openapi({ example: 'HORNEANDO', description: 'Etapa de producción mientras el pedido está en TODO' }),
     abonos: z.array(z.object({
       monto: z.number().positive().openapi({ example: 250 }),
       fecha: TimestampSchema,
@@ -124,6 +125,7 @@ const PedidoCreateSchema = registry.register(
     estatus: z.enum(['TODO', 'DONE', 'CANCELED', 'DELETE']).openapi({ example: 'TODO' }),
     estatusPago: z.enum(['PENDIENTE', 'PAGADO', 'ABONADO']).openapi({ example: 'PENDIENTE' }),
     tipoPago: z.enum(['EFECTIVO', 'TRANSFERENCIA']).optional().openapi({ example: 'EFECTIVO' }),
+    etapa: z.enum(['SIN_EMPEZAR', 'HORNEANDO', 'PREPARACION', 'LISTO']).optional().openapi({ example: 'HORNEANDO', description: 'Etapa de producción mientras el pedido está en TODO' }),
     abonos: z.array(z.object({
       monto: z.number().positive().openapi({ example: 250 }),
       fecha: TimestampSchema,

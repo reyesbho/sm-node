@@ -568,6 +568,7 @@ Crear un nuevo pedido.
 - `estatus`: TODO, DONE, CANCELED o DELETE
 - `estatusPago`: PENDIENTE, PAGADO o ABONADO
 - `tipoPago`: EFECTIVO o TRANSFERENCIA (opcional)
+- `etapa`: SIN_EMPEZAR, HORNEANDO, PREPARACION o LISTO (opcional). Es la etapa de producción mientras el pedido está en `TODO`; no cambia `estatus`. Para avanzar un pedido en cocina: `PATCH /api/pedidos/:id` con `{ "etapa": "HORNEANDO" }`.
 - `abonos`: Lista de abonos (opcional), cada abono contiene:
   - `monto`: Número positivo
   - `fecha`: Timestamp de Firebase

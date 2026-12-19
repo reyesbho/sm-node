@@ -46,6 +46,13 @@ export const productoPedidoSchema = z.object({
 });
 
 /* ---------------------------------------------
+   Etapa de producción (solo aplica mientras el pedido está en TODO).
+   Es un campo aparte de estatus para no romper filtros ni el resumen.
+---------------------------------------------- */
+export const ETAPAS_PEDIDO = ['SIN_EMPEZAR', 'HORNEANDO', 'PREPARACION', 'LISTO'] as const;
+export const etapaPedidoSchema = z.enum(ETAPAS_PEDIDO);
+
+/* ---------------------------------------------
    Pedido CREATE (POST)
 ---------------------------------------------- */
 export const pedidoCreateSchema = z.object({
@@ -58,6 +65,7 @@ export const pedidoCreateSchema = z.object({
   estatus: z.enum(['TODO', 'DONE', 'CANCELED','DELETE']),
   estatusPago: z.enum(['PENDIENTE', 'PAGADO', 'ABONADO']),
   tipoPago: z.enum(['EFECTIVO', 'TRANSFERENCIA']).optional(),
+  etapa: etapaPedidoSchema.optional(),
   abonos: z.array(z.object({
     monto: z.number().positive(),
     fecha: firestoreTimestampSchema,
@@ -110,3 +118,4 @@ export const validatePedidoUpdate = (data: unknown) =>
 export type EstatusPedido = 'DONE' | 'TODO' | 'CANCELED' | 'DELETE';
 export type EstatusPago = 'PENDIENTE' | 'PAGADO' | 'ABONADO';
 export type TipoPago = 'EFECTIVO' | 'TRANSFERENCIA';
+export type EtapaPedido = z.infer<typeof etapaPedidoSchema>;
