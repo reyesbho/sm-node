@@ -568,7 +568,7 @@ Crear un nuevo pedido.
 - `estatus`: TODO, DONE, CANCELED o DELETE
 - `estatusPago`: PENDIENTE, PAGADO o ABONADO
 - `tipoPago`: EFECTIVO o TRANSFERENCIA (opcional)
-- `etapa`: SIN_EMPEZAR, HORNEANDO, PREPARACION o LISTO (opcional). Es la etapa de cocina (comanda) y su flujo es independiente de `estatus`: cambiar una no modifica la otra. Para avanzar un pedido en cocina: `PATCH /api/pedidos/:id` con `{ "etapa": "HORNEANDO" }`.
+- `etapa` (solo lectura aquí): SIN_EMPEZAR, HORNEANDO, PREPARACION o LISTO. Es la etapa de cocina (comanda) y su flujo es independiente de `estatus`. `POST` y `PATCH` la ignoran; se cambia con `PUT /api/pedidos/:id/etapa` y el body `{ "etapa": "HORNEANDO" }`. Es idempotente: enviar la misma etapa no cambia nada. Guarda `etapaActualizadaPor` y `etapaActualizadaEn`.
 - `abonos`: Lista de abonos (opcional), cada abono contiene:
   - `monto`: Número positivo
   - `fecha`: Timestamp de Firebase

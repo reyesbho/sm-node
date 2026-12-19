@@ -1,5 +1,5 @@
 import { Timestamp } from "firebase-admin/firestore";
-import { EstatusPedido, PedidoCreateInput, PedidoDB, PedidoUpdateInput, validatePedidoCreate, validatePedidoUpdate } from "../schemas/pedido.js";
+import { EstatusPedido, PedidoCreateInput, PedidoDB, PedidoUpdateInput, validatePedidoCreate, validatePedidoEtapa, validatePedidoUpdate } from "../schemas/pedido.js";
 import { PedidoModel } from "../models/firebase/Pedido.js";
 import { Request, Response } from "express";
 
@@ -80,5 +80,28 @@ export class PedidoController {
         }
         return res.json(updatePedido);
 
+    }
+
+    // Etapa de cocina: idempotente. Poner la misma etapa otra vez no escribe nada
+    // y devuelve el mismo pedido; no toca estatus ni los datos de actualización del pedido.
+    updateEtapa = async (req: Request, res: Response) => {
+        const result = validatePedidoEtapa(req.body);
+        if (result.error) {
+            return res.status(400).json({ message: JSON.parse(result.error.message) });
+        }
+        const id = req.params.id as string;
+        const pedido = await this.pedidoModel.getById({ id });
+        if (!pedido) {
+            return res.status(404).send({ message: 'Pedido not found' });
+        }
+        if (pedido.etapa === result.data.etapa) {
+            return res.json(pedido);
+        }
+        const actualizado = await this.pedidoModel.update(id, {
+            etapa: result.data.etapa,
+            etapaActualizadaPor: req?.session?.email || 'SYSTEM',
+            etapaActualizadaEn: Timestamp.fromDate(new Date()),
+        });
+        return res.json(actualizado);
     }
 }
