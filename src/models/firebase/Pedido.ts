@@ -191,7 +191,7 @@ export class PedidoModel {
                     break;
                 case 'DONE':
                     resume.entregados++;
-                    resume.totalDelMes = pedido.total;
+                    resume.totalDelMes += pedido.total;
                     resume.totalEcho += pedido.total;
                     break;
                 case 'CANCELED':
