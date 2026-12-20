@@ -15,7 +15,8 @@
     "build": "tsc",
     "start": "cross-env NODE_ENV=production node dist/server.js",
     "test": "jest --detectOpenHandles --forceExit",
-    "lint": "eslint ."
+    "lint": "eslint .",
+    "set-role": "tsx scripts/set-role.ts"
   },
   "dependencies": {
     "@asteasolutions/zod-to-openapi": "^7.3.4",
