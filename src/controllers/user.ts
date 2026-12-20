@@ -1,30 +1,9 @@
 import { Request, Response } from "express";
-import { UserModel } from "../models/firebase/User.js";
-import { validateUser } from "../schemas/user.js";
 import { validateLogin } from "../schemas/login.js";
 import { authAdmin } from "../server.js";
-import { SESSION_COOKIE, SESSION_TTL_MS, isAllowedEmail, sessionCookieOptions } from "../auth/session.js";
-
+import { SESSION_COOKIE, SESSION_TTL_MS, rolValido, sessionCookieOptions } from "../auth/session.js";
 
 export class UserController {
-    private userModel: UserModel;
-    constructor({ userModel }: { userModel: UserModel }) {
-        this.userModel = userModel;
-    }
-
-    create = async (req: Request, res: Response) => {
-        // TODO: registro sin implementar; UserModel.create() está vacío y no recibe los datos validados
-        const { error } = validateUser(req.body);
-        if (error) {
-            return res.status(400).json({ message: JSON.parse(error.message) });
-        }
-        try {
-            const newUser = await this.userModel.create();
-            return res.json(newUser);
-        } catch (error) {
-            res.status(400).json({ message: error instanceof Error ? error.message : String(error) });
-        }
-    }
 
     login = async (req: Request, res: Response) => {
         const result = validateLogin(req.body);
@@ -33,11 +12,14 @@ export class UserController {
         }
 
         let sessionCookie: string;
+        let role: string;
         try {
-            const decoded = await authAdmin.verifyIdToken(result.data.idToken);
-            if (!isAllowedEmail(decoded.email)) {
+            // checkRevoked: una cuenta desactivada o con sesiones cerradas no entra
+            const decoded = await authAdmin.verifyIdToken(result.data.idToken, true);
+            if (!rolValido(decoded.role)) {
                 return res.status(403).json({ message: 'User not allowed' });
             }
+            role = decoded.role;
             sessionCookie = await authAdmin.createSessionCookie(result.data.idToken, { expiresIn: SESSION_TTL_MS });
         } catch {
             return res.status(401).json({ message: 'Token expired or invalid' });
@@ -50,6 +32,7 @@ export class UserController {
                 message: 'success auth',
                 sessionToken: sessionCookie,
                 expiresAt: Date.now() + SESSION_TTL_MS,
+                role,
             });
     }
 

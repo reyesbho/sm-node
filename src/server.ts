@@ -1,6 +1,5 @@
 import { createApp } from "./app.js";
 import { config } from "dotenv";
-import { UserModel } from './models/firebase/User.js'
 import { ProductModel } from "./models/firebase/Product.js";
 import { PedidoModel } from "./models/firebase/Pedido.js";
 import { AuthenticationMidlleware } from "./middlewares/authentication.js";
@@ -38,11 +37,10 @@ export const authAdmin = getAuth(firebaseAdmin);
 
 const productModel = new ProductModel({ firestoreDb });
 const pedidoModel = new PedidoModel({ firestoreDb });
-const userModel = new UserModel({ firestoreDb});
 const categoryModel = new CategoryModel({firestoreDb});
 const authenticationModel = new AuthenticationMidlleware();
 const fileImagesModel = new FileImagesModel();
 
-const app = createApp({ authenticationModel, productModel, pedidoModel, userModel, categoryModel, fileImagesModel, s3 });
+const app = createApp({ authenticationModel, productModel, pedidoModel, categoryModel, fileImagesModel, s3 });
 
 export default app;

@@ -162,36 +162,10 @@ const ErrorSchema = registry.register(
 ----------------------------------------------- */
 registry.registerPath({
   method: 'post',
-  path: '/api/user/register',
-  tags: ['Auth'],
-  summary: 'Registrar nuevo usuario',
-  request: {
-    body: {
-      content: {
-        'application/json': {
-          schema: z.object({
-            fullName: z.string().max(50).openapi({ example: 'Juan Pérez' }),
-            email: z.string().email().openapi({ example: 'juan@example.com' }),
-          }),
-        },
-      },
-    },
-  },
-  responses: {
-    200: { description: 'Usuario registrado correctamente' },
-    400: {
-      description: 'Datos inválidos',
-      content: { 'application/json': { schema: ErrorSchema } },
-    },
-  },
-});
-
-registry.registerPath({
-  method: 'post',
   path: '/api/user/auth',
   tags: ['Auth'],
   summary: 'Iniciar sesión con Firebase ID Token',
-  description: 'Recibe el idToken de Firebase y crea una sesión de 1 hora: cookie HTTP-only access_token para el web y sessionToken en el cuerpo para clientes que usan Bearer (móvil, MCP). Solo entran los correos de ALLOWED_EMAILS.',
+  description: 'Recibe el idToken de Firebase y crea una sesión de 1 hora: cookie HTTP-only access_token para el web y sessionToken en el cuerpo para clientes que usan Bearer (móvil, MCP). Solo entran cuentas con rol (admin o usuario); la respuesta incluye el rol.',
   request: {
     body: {
       content: {
@@ -212,6 +186,7 @@ registry.registerPath({
             message: z.string().openapi({ example: 'success auth' }),
             sessionToken: z.string().openapi({ description: 'Mismo valor que la cookie; mándalo como Authorization: Bearer' }),
             expiresAt: z.number().openapi({ description: 'Vencimiento en milisegundos desde epoch', example: 1797717600000 }),
+            role: z.enum(['admin', 'usuario']).openapi({ example: 'usuario' }),
           }),
         },
       },
@@ -221,7 +196,7 @@ registry.registerPath({
       content: { 'application/json': { schema: ErrorSchema } },
     },
     403: {
-      description: 'El usuario no está autorizado (no está en ALLOWED_EMAILS)',
+      description: 'La cuenta no tiene rol asignado',
       content: { 'application/json': { schema: ErrorSchema } },
     },
   },
@@ -235,6 +210,96 @@ registry.registerPath({
   description: 'Borra la cookie access_token. No requiere sesión.',
   responses: {
     200: { description: 'Cookie borrada' },
+  },
+});
+
+/* -----------------------------------------------
+   Paths - Usuarios (solo admin, solo desde el portal web)
+----------------------------------------------- */
+const RolSchema = z.enum(['admin', 'usuario']);
+const UsuarioSchema = registry.register(
+  'Usuario',
+  z.object({
+    uid: z.string().openapi({ example: 'aB3dEf' }),
+    email: z.string().openapi({ example: 'cocina@example.com' }),
+    displayName: z.string().openapi({ example: 'Cocina' }),
+    role: RolSchema.nullable().openapi({ description: 'null: cuenta sin rol, no puede entrar' }),
+    disabled: z.boolean(),
+    createdAt: z.string(),
+    lastSignInAt: z.string().nullable(),
+  })
+);
+const soloPortal = 'Requiere rol admin, sesión por cookie y Origin del portal web. Con Bearer (móvil, MCP) responde 403.';
+
+registry.registerPath({
+  method: 'get',
+  path: '/api/users',
+  tags: ['Usuarios'],
+  summary: 'Listar usuarios',
+  description: soloPortal,
+  security: [{ cookieAuth: [] }],
+  responses: {
+    200: { description: 'Usuarios', content: { 'application/json': { schema: z.array(UsuarioSchema) } } },
+    403: { description: 'No es admin o no viene del portal', content: { 'application/json': { schema: ErrorSchema } } },
+  },
+});
+
+registry.registerPath({
+  method: 'post',
+  path: '/api/users',
+  tags: ['Usuarios'],
+  summary: 'Crear usuario',
+  description: soloPortal,
+  security: [{ cookieAuth: [] }],
+  request: {
+    body: {
+      content: {
+        'application/json': {
+          schema: z.object({
+            email: z.string().email().openapi({ example: 'cocina@example.com' }),
+            displayName: z.string().openapi({ example: 'Cocina' }),
+            password: z.string().min(8).openapi({ example: 'contraseña-inicial' }),
+            role: RolSchema,
+          }),
+        },
+      },
+    },
+  },
+  responses: {
+    201: { description: 'Usuario creado', content: { 'application/json': { schema: UsuarioSchema } } },
+    400: { description: 'Datos inválidos', content: { 'application/json': { schema: ErrorSchema } } },
+    403: { description: 'No es admin o no viene del portal', content: { 'application/json': { schema: ErrorSchema } } },
+    409: { description: 'Ya existe una cuenta con ese correo', content: { 'application/json': { schema: ErrorSchema } } },
+  },
+});
+
+registry.registerPath({
+  method: 'patch',
+  path: '/api/users/{uid}',
+  tags: ['Usuarios'],
+  summary: 'Actualizar usuario (rol, activo, contraseña, nombre)',
+  description: `${soloPortal} Cambiar rol, desactivar o cambiar contraseña cierra las sesiones abiertas del usuario. El admin no puede desactivarse ni quitarse el rol.`,
+  security: [{ cookieAuth: [] }],
+  request: {
+    params: z.object({ uid: z.string() }),
+    body: {
+      content: {
+        'application/json': {
+          schema: z.object({
+            displayName: z.string().optional(),
+            role: RolSchema.optional(),
+            disabled: z.boolean().optional(),
+            password: z.string().min(8).optional(),
+          }),
+        },
+      },
+    },
+  },
+  responses: {
+    200: { description: 'Usuario actualizado', content: { 'application/json': { schema: UsuarioSchema } } },
+    400: { description: 'Datos inválidos o el admin intenta quitarse el acceso', content: { 'application/json': { schema: ErrorSchema } } },
+    403: { description: 'No es admin o no viene del portal', content: { 'application/json': { schema: ErrorSchema } } },
+    404: { description: 'Usuario no encontrado', content: { 'application/json': { schema: ErrorSchema } } },
   },
 });
 

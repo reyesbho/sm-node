@@ -27,6 +27,16 @@ const corsEnv = process.env.VERCEL_ENV
   ?? (process.env.NODE_ENV === 'production' ? 'production' : 'development');
 const ACCEPTED_ORIGINS = new Set(ORIGINS_BY_ENV[corsEnv] ?? ORIGINS_BY_ENV.production);
 
+// Solo el portal web (sin los dominios de la propia API): para acciones que únicamente
+// se permiten desde el portal, como la gestión de usuarios
+const WEB_ORIGINS_BY_ENV: Record<string, string[]> = {
+  production: ['https://sweetmoments.mx', 'https://www.sweetmoments.mx'],
+  preview: ['https://dev.sweetmoments.mx'],
+  development: ['http://localhost:5173'],
+};
+const WEB_ORIGINS = new Set(WEB_ORIGINS_BY_ENV[corsEnv] ?? WEB_ORIGINS_BY_ENV.production);
+export const esOrigenDelPortal = (origin?: string) => !!origin && WEB_ORIGINS.has(origin);
+
 export const corsMiddleware = () =>
   cors({
     origin: (origin, callback) => {

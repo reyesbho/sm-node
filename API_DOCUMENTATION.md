@@ -27,8 +27,8 @@ La mayoría de los endpoints requieren autenticación. Después del login, el se
 - `GET /health` - Health check
 - `GET /api/docs` - Documentación interactiva (Scalar)
 - `GET /api/docs/openapi.json` - Schema OpenAPI
-- `POST /user/register` - Registrar usuario
 - `POST /user/auth` - Login
+- `POST /user/logout` - Cerrar sesión
 - `POST /seed` - Cargar datos iniciales
 
 **Rutas Protegidas (requieren autenticación):**
@@ -36,6 +36,9 @@ La mayoría de los endpoints requieren autenticación. Después del login, el se
 - `/pedidos` - Gestión de pedidos
 - `/categories` - Gestión de categorías
 - `/files` - Gestión de archivos
+- `/users` - Gestión de usuarios (solo admin, solo desde el portal web)
+
+**Roles:** cada cuenta lleva el custom claim `role` de Firebase: `admin` o `usuario`. Una cuenta sin rol no puede entrar (403). El registro público está cerrado en Firebase: las cuentas las crea el admin desde el portal. El primer admin se asigna con `npm run set-role -- <correo> admin [development|production]`.
 
 ---
 
@@ -73,41 +76,7 @@ Retorna el esquema OpenAPI en formato JSON, generado automáticamente con `zod-t
 
 ### 1. User Management
 
-#### 1.1 User Registration
-**POST** `/user/register`
-
-Registrar una nueva cuenta de usuario.
-
-**Request Body:**
-```json
-{
-  "email": "user@example.com",
-  "password": "SecurePass123!"
-}
-```
-
-**Validación:**
-- `email`: Formato válido de email
-- `password`: Mínimo 8 caracteres, debe contener mayúsculas, minúsculas, números y caracteres especiales
-
-**Response (201):**
-```json
-{
-  "uid": "user_id",
-  "email": "user@example.com"
-}
-```
-
-**Error Response (400):**
-```json
-{
-  "message": "Validation error details"
-}
-```
-
----
-
-#### 1.2 User Login
+#### 1.1 User Login
 **POST** `/user/auth`
 
 Autenticar usuario usando un Firebase ID Token obtenido previamente desde el cliente (Firebase SDK). El servidor crea una session cookie a partir del token.
@@ -122,14 +91,15 @@ Autenticar usuario usando un Firebase ID Token obtenido previamente desde el cli
 **Validación:**
 - `idToken`: Campo requerido (string)
 
-Solo pueden entrar los correos de la variable `ALLOWED_EMAILS` (separados por coma). Sin esa variable se rechazan todas las sesiones.
+Solo pueden entrar cuentas activas con rol `admin` o `usuario`.
 
 **Response (200):**
 ```json
 {
   "message": "success auth",
   "sessionToken": "session_cookie_string",
-  "expiresAt": 1797717600000
+  "expiresAt": 1797717600000,
+  "role": "usuario"
 }
 ```
 
@@ -141,9 +111,9 @@ Solo pueden entrar los correos de la variable `ALLOWED_EMAILS` (separados por co
   - `secure: true` en producción, `false` en desarrollo
   - `sameSite: lax` (el web y la API comparten dominio)
 
-**Error Responses:** `401` si el idToken es inválido o vencido; `403` si el correo no está autorizado.
+**Error Responses:** `401` si el idToken es inválido o vencido; `403` si la cuenta no tiene rol.
 
-#### 1.3 User Logout
+#### 1.2 User Logout
 **POST** `/user/logout`
 
 Borra la cookie `access_token`. No requiere sesión. Los clientes con Bearer solo tienen que olvidar su `sessionToken`.
@@ -163,6 +133,13 @@ Borra la cookie `access_token`. No requiere sesión. Los clientes con Bearer sol
 ```
 
 
+
+#### 1.3 Gestión de usuarios (admin)
+Solo para cuentas `admin` y solo desde el portal web: exige la cookie de sesión y el `Origin` del portal. Con `Authorization: Bearer` (móvil, MCP) responde `403`.
+
+- **GET** `/users`: lista de cuentas `{ uid, email, displayName, role, disabled, createdAt, lastSignInAt }`. `role: null` = cuenta sin rol.
+- **POST** `/users`: `{ email, displayName, password (mín. 8), role }` → `201`. `409` si el correo ya existe.
+- **PATCH** `/users/:uid`: cualquiera de `{ displayName, role, disabled, password }`. Cambiar rol, desactivar o cambiar contraseña cierra las sesiones abiertas del usuario. El admin no puede desactivarse ni quitarse el rol (`400`).
 
 ---
 
@@ -889,22 +866,12 @@ Cargar datos iniciales en la base de datos (sin autenticación requerida).
 
 ## Flujo de Autenticación
 
-1. **Registrarse** en `/user/register`
-2. **Iniciar sesión** en `/user/auth` para recibir cookies de autenticación
-3. **Incluir cookies** automáticamente en solicitudes posteriores a endpoints protegidos
-4. Las cookies son HTTP-only y se envían automáticamente por el navegador/cliente HTTP
+1. **El admin crea la cuenta** desde el portal (`POST /users`) con rol `admin` o `usuario`
+2. **Iniciar sesión en Firebase** en el cliente y mandar el idToken a `/user/auth`
+3. **Web:** la cookie HTTP-only viaja sola. **Móvil y MCP:** mandan `sessionToken` como `Authorization: Bearer`
+4. La sesión dura 1 hora; al recibir 401, pedir un idToken nuevo a Firebase y repetir el paso 2
 
 ## Ejemplos de Uso con cURL
-
-### Registrarse
-```bash
-curl -X POST http://localhost:3000/api/user/register \
-  -H "Content-Type: application/json" \
-  -d '{
-    "email": "user@example.com",
-    "password": "SecurePass123!"
-  }'
-```
 
 ### Iniciar Sesión
 ```bash

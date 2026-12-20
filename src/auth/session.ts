@@ -16,18 +16,12 @@ export const sessionCookieOptions: CookieOptions = {
     path: '/',
 };
 
-/* Usuarios que pueden usar la API. Cualquiera puede crear una cuenta de Firebase
-   con la llave pública del cliente, así que un token válido no basta.
-   ALLOWED_EMAILS: correos separados por coma. Sin la variable nadie entra. */
-export const isAllowedEmail = (email?: string): boolean => {
-    if (!email) return false;
-    const permitidos = (process.env.ALLOWED_EMAILS ?? '')
-        .split(',')
-        .map(e => e.trim().toLowerCase())
-        .filter(Boolean);
-    if (permitidos.length === 0) {
-        console.error('ALLOWED_EMAILS no está configurada: se rechazan todas las sesiones');
-        return false;
-    }
-    return permitidos.includes(email.toLowerCase());
-};
+/* Roles (custom claim "role" de Firebase). Solo una cuenta con rol puede usar la API:
+   una cuenta creada a mano en la consola, sin rol, no entra hasta que el admin se lo asigne.
+   - admin: todo, incluida la gestión de usuarios desde el portal
+   - usuario: pedidos, comandas, calendario y catálogo */
+export const ROLES = ['admin', 'usuario'] as const;
+export type Rol = typeof ROLES[number];
+
+export const rolValido = (role: unknown): role is Rol =>
+    typeof role === 'string' && (ROLES as readonly string[]).includes(role);
