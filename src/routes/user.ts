@@ -7,6 +7,7 @@ export const createUserRouter = ({userModel}:{userModel:UserModel}) => {
     const userController = new UserController({userModel});
     userRouter.post('/register', userController.create);
     userRouter.post('/auth', userController.login);
+    userRouter.post('/logout', userController.logout);
 
     return userRouter;
 }
