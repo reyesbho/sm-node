@@ -7,8 +7,8 @@ import { corsMiddleware } from './middlewares/cors.js';
 import { AuthenticationMidlleware } from './middlewares/authentication.js';
 import { ProductModel } from './models/firebase/Product.js';
 import { PedidoModel } from './models/firebase/Pedido.js';
-import { UserModel } from './models/firebase/User.js';
 import { createUserRouter } from './routes/user.js';
+import { createUsersRouter } from './routes/users.js';
 import { createProductRouter } from './routes/product.js';
 import { createPedidoRouter } from './routes/pedido.js';
 import { createSeedRouter } from './routes/seed.js';
@@ -24,12 +24,11 @@ interface CreateApp {
     authenticationModel:AuthenticationMidlleware, 
     productModel:ProductModel, 
     pedidoModel:PedidoModel, 
-    userModel:UserModel,
     categoryModel: CategoryModel,
     fileImagesModel: FileImagesModel,
     s3: S3Client
   }
-export function createApp({authenticationModel, productModel, pedidoModel, userModel, categoryModel, s3, fileImagesModel}:CreateApp) {
+export function createApp({authenticationModel, productModel, pedidoModel, categoryModel, s3, fileImagesModel}:CreateApp) {
   const app = express();
   app.disable('x-powered-by'); // Disable 'X-Powered-By' header for security
   // El Timestamp del SDK de administrador se serializaría como {_seconds, _nanoseconds};
@@ -62,7 +61,10 @@ export function createApp({authenticationModel, productModel, pedidoModel, userM
   }));
 
   //user
-  app.use('/api/user', createUserRouter({userModel}));
+  app.use('/api/user', createUserRouter());
+
+  // Gestión de usuarios: solo admin y solo desde el portal web
+  app.use('/api/users', authenticationModel.authenticate, authenticationModel.soloAdminDesdePortal, createUsersRouter());
 
   // Seed: solo fuera de producción y con sesión válida (inserta datos de prueba)
   if (process.env.NODE_ENV !== 'production') {
