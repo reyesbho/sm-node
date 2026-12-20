@@ -3,13 +3,13 @@ import cors from 'cors';
 // Orígenes permitidos por entorno. Cada backend solo acepta a su propio web:
 //   production (services.sweetmoments.mx)     ← sweetmoments.mx / www.sweetmoments.mx
 //   preview    (services-dev.sweetmoments.mx) ← dev.sweetmoments.mx
-// No usar comodines como *.vercel.app: con credentials y cookie SameSite=None,
-// cualquier sitio ajeno en Vercel podría leer y modificar datos de un usuario con sesión.
+// No usar comodines como *.vercel.app: con credentials, cualquier sitio ajeno en
+// Vercel podría leer y modificar datos de un usuario con sesión. El dominio
+// *.vercel.app del web tampoco sirve: es otro sitio y la cookie (SameSite=Lax) no viaja.
 const ORIGINS_BY_ENV: Record<string, string[]> = {
   production: [
     'https://sweetmoments.mx',
     'https://www.sweetmoments.mx',
-    'https://sweet-moments-alternative.vercel.app',
     'https://services.sweetmoments.mx',
   ],
   preview: [

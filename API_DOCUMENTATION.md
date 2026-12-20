@@ -122,17 +122,38 @@ Autenticar usuario usando un Firebase ID Token obtenido previamente desde el cli
 **Validación:**
 - `idToken`: Campo requerido (string)
 
+Solo pueden entrar los correos de la variable `ALLOWED_EMAILS` (separados por coma). Sin esa variable se rechazan todas las sesiones.
+
 **Response (200):**
 ```json
 {
-  "message": "success auth"
+  "message": "success auth",
+  "sessionToken": "session_cookie_string",
+  "expiresAt": 1797717600000
 }
 ```
+
+- `sessionToken`: el mismo valor de la cookie. El móvil y el MCP lo guardan y lo mandan como `Authorization: Bearer <sessionToken>`. No sirve mandar el idToken de Firebase como Bearer.
+- `expiresAt`: vencimiento en milisegundos. Al vencer, cualquier ruta responde 401: pide un idToken nuevo a Firebase y vuelve a llamar a `/user/auth`.
 
 **Cookies Establecidas:**
 - `access_token`: HTTP-only cookie con la sesión de Firebase (duración: 1 hora)
   - `secure: true` en producción, `false` en desarrollo
-  - `sameSite: none` en producción, `lax` en desarrollo
+  - `sameSite: lax` (el web y la API comparten dominio)
+
+**Error Responses:** `401` si el idToken es inválido o vencido; `403` si el correo no está autorizado.
+
+#### 1.3 User Logout
+**POST** `/user/logout`
+
+Borra la cookie `access_token`. No requiere sesión. Los clientes con Bearer solo tienen que olvidar su `sessionToken`.
+
+**Response (200):**
+```json
+{
+  "message": "logged out"
+}
+```
 
 **Error Response (400):**
 ```json

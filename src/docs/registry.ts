@@ -191,7 +191,7 @@ registry.registerPath({
   path: '/api/user/auth',
   tags: ['Auth'],
   summary: 'Iniciar sesión con Firebase ID Token',
-  description: 'Recibe el idToken generado por Firebase en el cliente y establece una cookie HTTP-only.',
+  description: 'Recibe el idToken de Firebase y crea una sesión de 1 hora: cookie HTTP-only access_token para el web y sessionToken en el cuerpo para clientes que usan Bearer (móvil, MCP). Solo entran los correos de ALLOWED_EMAILS.',
   request: {
     body: {
       content: {
@@ -204,11 +204,37 @@ registry.registerPath({
     },
   },
   responses: {
-    200: { description: 'Sesión iniciada, cookie access_token establecida' },
+    200: {
+      description: 'Sesión iniciada, cookie access_token establecida',
+      content: {
+        'application/json': {
+          schema: z.object({
+            message: z.string().openapi({ example: 'success auth' }),
+            sessionToken: z.string().openapi({ description: 'Mismo valor que la cookie; mándalo como Authorization: Bearer' }),
+            expiresAt: z.number().openapi({ description: 'Vencimiento en milisegundos desde epoch', example: 1797717600000 }),
+          }),
+        },
+      },
+    },
     401: {
-      description: 'Token inválido',
+      description: 'idToken inválido o vencido',
       content: { 'application/json': { schema: ErrorSchema } },
     },
+    403: {
+      description: 'El usuario no está autorizado (no está en ALLOWED_EMAILS)',
+      content: { 'application/json': { schema: ErrorSchema } },
+    },
+  },
+});
+
+registry.registerPath({
+  method: 'post',
+  path: '/api/user/logout',
+  tags: ['Auth'],
+  summary: 'Cerrar sesión',
+  description: 'Borra la cookie access_token. No requiere sesión.',
+  responses: {
+    200: { description: 'Cookie borrada' },
   },
 });
 
